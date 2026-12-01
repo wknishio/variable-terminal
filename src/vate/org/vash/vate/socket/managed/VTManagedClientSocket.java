@@ -87,7 +87,7 @@ public class VTManagedClientSocket
     
     public long getOutputRateBytesPerSecond()
     {
-      long bytesPerSecond = connection.getMultiplexedConnectionOutputStream().getRateBytesPerSecond();
+      long bytesPerSecond = connection.getMultiplexingOutputStream().getRateBytesPerSecond();
       if (bytesPerSecond < Long.MAX_VALUE)
       {
         return bytesPerSecond;
@@ -102,22 +102,22 @@ public class VTManagedClientSocket
     {
       if (bytesPerSecond > 0)
       {
-        connection.getMultiplexedConnectionOutputStream().setRateBytesPerSecond(bytesPerSecond);
+        connection.getMultiplexingOutputStream().setRateBytesPerSecond(bytesPerSecond);
       }
       else
       {
-        connection.getMultiplexedConnectionOutputStream().setRateBytesPerSecond(Long.MAX_VALUE);
+        connection.getMultiplexingOutputStream().setRateBytesPerSecond(Long.MAX_VALUE);
       }
     }
     
-    public VTMultiplexingInputStream getMultiplexedConnectionInputStream()
+    public VTMultiplexingInputStream getMultiplexingInputStream()
     {
-      return connection.getMultiplexedConnectionInputStream();
+      return connection.getMultiplexingInputStream();
     }
     
-    public VTMultiplexingOutputStream getMultiplexedConnectionOutputStream()
+    public VTMultiplexingOutputStream getMultiplexingOutputStream()
     {
-      return connection.getMultiplexedConnectionOutputStream();
+      return connection.getMultiplexingOutputStream();
     }
     
     public VTRemotePipedSocketFactory createRemotePipedSocketFactory(int type)

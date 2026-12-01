@@ -14,8 +14,8 @@ import org.vash.vate.tunnel.connection.VTTunnelConnection;
 
 public interface VTManagedConnection extends Closeable
 {
-  public VTMultiplexingInputStream getMultiplexedConnectionInputStream();
-  public VTMultiplexingOutputStream getMultiplexedConnectionOutputStream();
+  public VTMultiplexingInputStream getMultiplexingInputStream();
+  public VTMultiplexingOutputStream getMultiplexingOutputStream();
   public VTRemotePipedSocketFactory createRemotePipedSocketFactory(int type);
   public VTRemoteSocketFactory createRemoteSocketFactory(int type);
   public VTTunnelConnection getTunnelConnection();

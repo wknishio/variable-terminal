@@ -142,8 +142,8 @@ public class VTServerSession
     shellExitListener.setStopped(false);
     tunnelsHandler.getConnection().setControlInputStream(connection.getTunnelControlDataInputStream());
     tunnelsHandler.getConnection().setControlOutputStream(connection.getTunnelControlDataOutputStream());
-    tunnelsHandler.getConnection().setDataInputStream(connection.getMultiplexedConnectionInputStream());
-    tunnelsHandler.getConnection().setDataOutputStream(connection.getMultiplexedConnectionOutputStream());
+    tunnelsHandler.getConnection().setDataInputStream(connection.getMultiplexingInputStream());
+    tunnelsHandler.getConnection().setDataOutputStream(connection.getMultiplexingOutputStream());
     pingServiceClient.setInputStream(connection.getPingClientInputStream());
     pingServiceClient.setOutputStream(connection.getPingClientOutputStream());
     pingServiceServer.setInputStream(connection.getPingServerInputStream());

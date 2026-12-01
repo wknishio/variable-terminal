@@ -86,7 +86,7 @@ public class VTServerSessionHandler implements Runnable
       connection.startConnection();
       session.initialize();
       session.setUser(authenticator.getUser());
-      trafficMonitorConnection = new VTTrafficMonitorConnection(connection.getMultiplexedConnectionInputStream(), connection.getMultiplexedConnectionOutputStream());
+      trafficMonitorConnection = new VTTrafficMonitorConnection(connection.getMultiplexingInputStream(), connection.getMultiplexingOutputStream());
       if (session.getServer().getTrafficMonitorService() != null)
       {
         session.getServer().getTrafficMonitorService().addMonitorConnection(trafficMonitorConnection);

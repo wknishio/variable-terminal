@@ -31,20 +31,20 @@ public class VTManagedSocket extends Socket implements Closeable
   public VTManagedSocket(VTManagedConnection connection, int inputChannel, int outputChannel)
   {
     this.connection = connection;
-    this.in = connection.getMultiplexedConnectionInputStream().linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel);
-    this.out = connection.getMultiplexedConnectionOutputStream().linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel);
+    this.in = connection.getMultiplexingInputStream().linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel);
+    this.out = connection.getMultiplexingOutputStream().linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel);
     this.input = new BufferedInputStream(in, VTSystem.VT_STANDARD_BUFFER_SIZE_BYTES);
     this.output = new BufferedOutputStream(out, VTSystem.VT_STANDARD_BUFFER_SIZE_BYTES);
   }
   
-  public VTMultiplexingInputStream getMultiplexedConnectionInputStream()
+  public VTMultiplexingInputStream getMultiplexingInputStream()
   {
-    return connection.getMultiplexedConnectionInputStream();
+    return connection.getMultiplexingInputStream();
   }
   
-  public VTMultiplexingOutputStream getMultiplexedConnectionOutputStream()
+  public VTMultiplexingOutputStream getMultiplexingOutputStream()
   {
-    return connection.getMultiplexedConnectionOutputStream();
+    return connection.getMultiplexingOutputStream();
   }
   
   public VTRemotePipedSocketFactory createRemotePipedSocketFactory(int type)

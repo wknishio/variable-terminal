@@ -76,8 +76,8 @@ public class VTClientConnection
   private OutputStream connectionOutputStream;
   private VTLittleEndianInputStream nonceReader;
   private VTLittleEndianOutputStream nonceWriter;
-  private VTMultiplexingInputStream multiplexedConnectionInputStream;
-  private VTMultiplexingOutputStream multiplexedConnectionOutputStream;
+  private VTMultiplexingInputStream multiplexingInputStream;
+  private VTMultiplexingOutputStream multiplexingOutputStream;
   
   private VTMultiplexedInputStream pingClientInputStream;
   private VTMultiplexedInputStream pingServerInputStream;
@@ -183,14 +183,14 @@ public class VTClientConnection
     secureRandom.setSeed(seed);
   }
   
-  public VTMultiplexingInputStream getMultiplexedConnectionInputStream()
+  public VTMultiplexingInputStream getMultiplexingInputStream()
   {
-    return multiplexedConnectionInputStream;
+    return multiplexingInputStream;
   }
   
-  public VTMultiplexingOutputStream getMultiplexedConnectionOutputStream()
+  public VTMultiplexingOutputStream getMultiplexingOutputStream()
   {
-    return multiplexedConnectionOutputStream;
+    return multiplexingOutputStream;
   }
   
   public byte[] getLocalNonce()
@@ -419,22 +419,22 @@ public class VTClientConnection
         
       }
     }
-    if (multiplexedConnectionOutputStream != null)
+    if (multiplexingOutputStream != null)
     {
       try
       {
-        multiplexedConnectionOutputStream.close();
+        multiplexingOutputStream.close();
       }
       catch (Throwable e)
       {
         
       }
     }
-    if (multiplexedConnectionInputStream != null)
+    if (multiplexingInputStream != null)
     {
       try
       {
-        multiplexedConnectionInputStream.close();
+        multiplexingInputStream.close();
       }
       catch (Throwable t)
       {
@@ -637,39 +637,39 @@ public class VTClientConnection
     int inputChannel = 0;
     int outputChannel = 0;
     
-    multiplexedConnectionInputStream = new VTMultiplexingInputStream(connectionInputStream, false, VTSystem.VT_PACKET_DATA_SIZE_BYTES, VTSystem.VT_PACKET_TOTAL_SIZE_BYTES, VTSystem.VT_CHANNEL_BUFFER_SIZE_BYTES, inputFirstSeed, inputSecondSeed, executorService, false);
-    multiplexedConnectionOutputStream = new VTMultiplexingOutputStream(connectionOutputStream, false, VTSystem.VT_PACKET_DATA_SIZE_BYTES, VTSystem.VT_PACKET_TOTAL_SIZE_BYTES, VTSystem.VT_CHANNEL_BUFFER_SIZE_BYTES, outputFirstSeed, outputSecondSeed, executorService);
+    multiplexingInputStream = new VTMultiplexingInputStream(connectionInputStream, false, VTSystem.VT_PACKET_DATA_SIZE_BYTES, VTSystem.VT_PACKET_TOTAL_SIZE_BYTES, VTSystem.VT_CHANNEL_BUFFER_SIZE_BYTES, inputFirstSeed, inputSecondSeed, executorService, false);
+    multiplexingOutputStream = new VTMultiplexingOutputStream(connectionOutputStream, false, VTSystem.VT_PACKET_DATA_SIZE_BYTES, VTSystem.VT_PACKET_TOTAL_SIZE_BYTES, VTSystem.VT_CHANNEL_BUFFER_SIZE_BYTES, outputFirstSeed, outputSecondSeed, executorService);
     
-    pingClientInputStream = multiplexedConnectionInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED | VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_RATE_UNLIMITED, inputChannel++);
-    pingClientOutputStream = multiplexedConnectionOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED | VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_RATE_UNLIMITED, outputChannel++);
+    pingClientInputStream = multiplexingInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED | VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_RATE_UNLIMITED, inputChannel++);
+    pingClientOutputStream = multiplexingOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED | VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_RATE_UNLIMITED, outputChannel++);
     
-    pingServerInputStream = multiplexedConnectionInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED | VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_RATE_UNLIMITED, inputChannel++);
-    pingServerOutputStream = multiplexedConnectionOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED | VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_RATE_UNLIMITED, outputChannel++);
+    pingServerInputStream = multiplexingInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED | VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_RATE_UNLIMITED, inputChannel++);
+    pingServerOutputStream = multiplexingOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED | VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_RATE_UNLIMITED, outputChannel++);
     
-    tunnelControlInputStream = multiplexedConnectionInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED | VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_RATE_UNLIMITED, inputChannel++);
-    tunnelControlOutputStream = multiplexedConnectionOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED | VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_RATE_UNLIMITED, outputChannel++);
+    tunnelControlInputStream = multiplexingInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED | VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_RATE_UNLIMITED, inputChannel++);
+    tunnelControlOutputStream = multiplexingOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED | VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_RATE_UNLIMITED, outputChannel++);
     
-    shellInputStream = multiplexedConnectionInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
-    shellOutputStream = multiplexedConnectionOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
+    shellInputStream = multiplexingInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
+    shellOutputStream = multiplexingOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
     
-    fileTransferControlInputStream = multiplexedConnectionInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
-    fileTransferControlOutputStream = multiplexedConnectionOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
-    fileTransferDataInputStream = multiplexedConnectionInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
-    fileTransferDataOutputStream = multiplexedConnectionOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
+    fileTransferControlInputStream = multiplexingInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
+    fileTransferControlOutputStream = multiplexingOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
+    fileTransferDataInputStream = multiplexingInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
+    fileTransferDataOutputStream = multiplexingOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
     
-    graphicsControlInputStream = multiplexedConnectionInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
-    graphicsControlOutputStream = multiplexedConnectionOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
-    graphicsDirectImageInputStream = multiplexedConnectionInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
-    graphicsDirectImageOutputStream = multiplexedConnectionOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
-    graphicsFastImageInputStream = multiplexedConnectionInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
-    graphicsFastImageOutputStream = multiplexedConnectionOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
-    graphicsHeavyImageInputStream = multiplexedConnectionInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
-    graphicsHeavyImageOutputStream = multiplexedConnectionOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
-    graphicsClipboardInputStream = multiplexedConnectionInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
-    graphicsClipboardOutputStream = multiplexedConnectionOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
+    graphicsControlInputStream = multiplexingInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
+    graphicsControlOutputStream = multiplexingOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
+    graphicsDirectImageInputStream = multiplexingInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
+    graphicsDirectImageOutputStream = multiplexingOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
+    graphicsFastImageInputStream = multiplexingInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
+    graphicsFastImageOutputStream = multiplexingOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
+    graphicsHeavyImageInputStream = multiplexingInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
+    graphicsHeavyImageOutputStream = multiplexingOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
+    graphicsClipboardInputStream = multiplexingInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
+    graphicsClipboardOutputStream = multiplexingOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
     
-    audioDataInputStream = multiplexedConnectionInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
-    audioDataOutputStream = multiplexedConnectionOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
+    audioDataInputStream = multiplexingInputStream.linkInputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, inputChannel++);
+    audioDataOutputStream = multiplexingOutputStream.linkOutputStream(VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_PIPE_BUFFERED, outputChannel++);
     
     availableInputChannel = inputChannel;
     availableOutputChannel = outputChannel;
@@ -955,7 +955,7 @@ public class VTClientConnection
   public void startConnection() throws IOException
   {
     setMultiplexedStreams();
-    multiplexedConnectionInputStream.startPacketReader();
+    multiplexingInputStream.startPacketReader();
   }
   
   public void closeGraphicsStreams() throws IOException
@@ -1032,12 +1032,12 @@ public class VTClientConnection
   
   public void setOutputRateBytesPerSecond(long bytesPerSecond)
   {
-    multiplexedConnectionOutputStream.setRateBytesPerSecond(bytesPerSecond);
+    multiplexingOutputStream.setRateBytesPerSecond(bytesPerSecond);
   }
   
   public long getOutputRateBytesPerSecond()
   {
-    return multiplexedConnectionOutputStream.getRateBytesPerSecond();
+    return multiplexingOutputStream.getRateBytesPerSecond();
   }
   
   public int getAvailableInputChannel()
