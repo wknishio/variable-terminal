@@ -29,8 +29,8 @@ public final class VTMultiplexingOutputStream
   private final int contentSize;
   private final int packetSize;
   private final OutputStream original;
-  private final OutputStream throttled;
-  private final NanoThrottle throttler;
+  private final VTThrottledOutputStream throttled;
+  //private final NanoThrottle throttler;
   private final Map<Integer, VTMultiplexedOutputStream> bufferedChannels;
   private final Map<Integer, VTMultiplexedOutputStream> directChannels;
   private final long firstSeed;
@@ -49,8 +49,7 @@ public final class VTMultiplexingOutputStream
     this.firstSeed = firstSeed;
     this.secondSeed = secondSeed;
     this.executorService = executorService;
-    this.throttler = new NanoThrottle(Long.MAX_VALUE, (1d / 8d), true);
-    this.throttled = new VTThrottledOutputStream(original, throttler);
+    this.throttled = new VTThrottledOutputStream(original, new NanoThrottle(Long.MAX_VALUE, (1d / 8d), true), transferredBytes);
     this.bufferedChannels = new ConcurrentHashMap<Integer, VTMultiplexedOutputStream>();
     this.directChannels = new ConcurrentHashMap<Integer, VTMultiplexedOutputStream>();
   }
@@ -203,17 +202,17 @@ public final class VTMultiplexingOutputStream
   {
     if (bytesPerSecond > 0)
     {
-      throttler.setRate(Math.max(bytesPerSecond, packetSize * 2));
+      throttled.setRateBytesPerSecond(Math.max(bytesPerSecond, packetSize * 2));
     }
     else
     {
-      throttler.setRate(Long.MAX_VALUE);
+      throttled.setRateBytesPerSecond(Long.MAX_VALUE);
     }
   }
   
   public final long getRateBytesPerSecond()
   {
-    long rate = (long) throttler.getRate();
+    long rate = (long) throttled.getRateBytesPerSecond();
     if (rate == Long.MAX_VALUE)
     {
       return 0;
@@ -399,7 +398,7 @@ public final class VTMultiplexingOutputStream
     
     public final void flush() throws IOException
     {
-      
+      dataOutputStream.flush();
     }
     
     public final void close() throws IOException
@@ -492,8 +491,6 @@ public final class VTMultiplexingOutputStream
         dataPacketStream.write(dataContentBuffer.buf(), 0, dataContentBuffer.count());
         dataPacketStream.writeLong(contentHash[1]);
         dataOutputStream.write(dataPacketBuffer.buf(), 0, dataPacketBuffer.count());
-        dataOutputStream.flush();
-        transferredBytes.addAndGet(VTSystem.VT_PACKET_HEADER_SIZE_BYTES + dataContentBuffer.count());
       }
     }
     
