@@ -23,25 +23,25 @@ public final class VTThrottledOutputStream extends FilterOutputStream
   public final void write(final int b) throws IOException
   {
     long delay = throttler.acquireDelayDuration(1);
+    out.write(b);
+    transferredBytes.addAndGet(1);
     if (delay > 0)
     {
       out.flush();
       throttler.timedWaitNanos(delay, this);
     }
-    out.write(b);
-    transferredBytes.addAndGet(1);
   }
   
   public final void write(final byte[] b, final int off, final int len) throws IOException
   {
     long delay = throttler.acquireDelayDuration(len);
+    out.write(b, off, len);
+    transferredBytes.addAndGet(len);
     if (delay > 0)
     {
       out.flush();
       throttler.timedWaitNanos(delay, this);
     }
-    out.write(b, off, len);
-    transferredBytes.addAndGet(len);
   }
   
   public final void setRateBytesPerSecond(final long bytesPerSecond)

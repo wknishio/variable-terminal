@@ -22,10 +22,9 @@ Some of the available features are:
 * Automatic client reconnection after disconnection.
 * File transfer with data compression and resume/synchronization.
 * Bidirectional SOCKS/HTTP/FTP/TCP network tunnels with data compression.
-* Remote screen capture.
-* Remote desktop view and control.
+* Remote screen capture supporting multi-display environments.
+* Remote desktop view and control supporting multi-display environments.
 * Remote clipboard control.
-* Remote multi-display support.
 * Audio chat communication between client and server.
 * Simple text messaging between client and server.
 * Network latency verification.
