@@ -4,8 +4,8 @@
 
 This software is a java remote computer administration tool.
 
-It has various functions inspired by TELNET, RLOGIN, SSH, NETBUS, VNC,
-but its incompatible with those tools/protocols/standards.
+It has various functions inspired by TELNET, RLOGIN, SSH, VNC, NETBUS, RDP
+but it is incompatible with those tools/protocols due to its custom protocol.
 
 This is the full variant with jna native functions.
 
