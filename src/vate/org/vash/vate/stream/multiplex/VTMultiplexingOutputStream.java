@@ -14,7 +14,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.vash.vate.VTSystem;
-import org.vash.vate.engineering.clientside.throttle.NanoThrottle;
 import org.vash.vate.net.openhft.hashing.LongTupleHashFunction;
 import org.vash.vate.org.infinispan.server.resp.commands.string.XXH3;
 import org.vash.vate.security.VTSplitMix64Random;
@@ -49,7 +48,7 @@ public final class VTMultiplexingOutputStream
     this.firstSeed = firstSeed;
     this.secondSeed = secondSeed;
     this.executorService = executorService;
-    this.throttled = new VTThrottledOutputStream(original, new NanoThrottle(Long.MAX_VALUE, (1d / 8d), true), transferredBytes);
+    this.throttled = new VTThrottledOutputStream(original, transferredBytes);
     this.bufferedChannels = new ConcurrentHashMap<Integer, VTMultiplexedOutputStream>();
     this.directChannels = new ConcurrentHashMap<Integer, VTMultiplexedOutputStream>();
   }

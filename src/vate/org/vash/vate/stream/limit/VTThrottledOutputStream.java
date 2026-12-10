@@ -13,10 +13,10 @@ public final class VTThrottledOutputStream extends FilterOutputStream
   private final AtomicLong transferredBytes;
   private long byteRate;
   
-  public VTThrottledOutputStream(final OutputStream out, final NanoThrottle throttler, final AtomicLong transferredBytes)
+  public VTThrottledOutputStream(final OutputStream out, final AtomicLong transferredBytes)
   {
     super(out);
-    this.throttler = throttler;
+    this.throttler = new NanoThrottle(Long.MAX_VALUE, (1d / 8d), true);
     this.transferredBytes = transferredBytes;
   }
   
