@@ -52,7 +52,7 @@ There are 4 main modes of operation for this software:
 
 * Client module to control instances of server module.
 * Server module to be controlled by instances of client module.
-* Agent module is the client module in background without user interface.
+* Agent module is the client module as remote shell for other applications.
 * Daemon module is the server module in background without user interface.
 
 In user interface 2 options are available:
