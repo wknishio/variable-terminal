@@ -13,13 +13,14 @@ import javax.imageio.event.IIOReadUpdateListener;
 import javax.imageio.stream.ImageInputStream;
 import org.vash.vate.VTSystem;
 import org.vash.vate.client.connection.VTClientConnection;
-import org.vash.vate.com.sixlegs.png.iio.*;
 import org.vash.vate.console.VTMainConsole;
 import org.vash.vate.graphics.VTGraphicsSystem;
 import org.vash.vate.graphics.codec.VTQuadrupleOctalTreeBlockFrameDeltaCodecMKII;
 import static org.vash.vate.graphics.codec.VTQuadrupleOctalTreeBlockFrameDeltaCodecMKII.CUSTOM_CODEC_PADDING_SIZE;
 import org.vash.vate.graphics.image.VTImageIO;
 import org.vash.vate.stream.limit.VTSizedInputStream;
+import org.vash.vate.com.sixlegs.png.iio.PngImageReader;
+import org.vash.vate.com.sixlegs.png.iio.PngImageReaderSpi;
 
 public class VTGraphicsLinkClientReader implements Runnable
 {
@@ -241,6 +242,7 @@ public class VTGraphicsLinkClientReader implements Runnable
       {
         vtCustomCodec = new VTQuadrupleOctalTreeBlockFrameDeltaCodecMKII();
         pngImageReader = new PngImageReader(new PngImageReaderSpi());
+        //pngImageReader = ImageIO.getImageReadersByFormatName("png").next();
         jpgImageReader = ImageIO.getImageReadersByFormatName("jpeg").next();
         limitedInputStream = new VTSizedInputStream(connection.getGraphicsDirectImageDataInputStream());
         pngImageReader.addIIOReadUpdateListener(incrementalImageReader);
@@ -261,7 +263,6 @@ public class VTGraphicsLinkClientReader implements Runnable
         {
           case VTSystem.VT_GRAPHICS_LINK_IMAGE_STANDARD_REFRESH_FRAME:
           {
-            imageInputStream = ImageIO.createImageInputStream(limitedInputStream);
             writer.requestInterfaceRefresh();
             if (currentImageDataBuffer != null)
             {
@@ -330,8 +331,11 @@ public class VTGraphicsLinkClientReader implements Runnable
               incrementalImageReader.setOffsetY(blockY);
               ImageReadParam imageReadParam = currentImageReader.getDefaultReadParam();
               imageReadParam.setDestination(nextImageDataBuffer);
+              imageInputStream = ImageIO.createImageInputStream(limitedInputStream);
               currentImageReader.setInput(imageInputStream, true, false);
               nextImageDataBuffer = currentImageReader.read(0, imageReadParam);
+              limitedInputStream.finish();
+              imageInputStream.close();
             }
             if (imageInputStream != null)
             {
@@ -356,7 +360,6 @@ public class VTGraphicsLinkClientReader implements Runnable
           }
           case VTSystem.VT_GRAPHICS_LINK_IMAGE_STANDARD_DIFFERENTIAL_FRAME:
           {
-            imageInputStream = ImageIO.createImageInputStream(limitedInputStream);
             writer.requestInterfaceRefresh();
             if (connection.getGraphicsControlDataInputStream().read() == VTSystem.VT_GRAPHICS_LINK_IMAGE_ENCODING_FORMAT_JPG)
             {
@@ -391,8 +394,11 @@ public class VTGraphicsLinkClientReader implements Runnable
               incrementalImageReader.setOffsetY(blockY);
               ImageReadParam imageReadParam = currentImageReader.getDefaultReadParam();
               imageReadParam.setDestination(nextImageDataBuffer);
+              imageInputStream = ImageIO.createImageInputStream(limitedInputStream);
               currentImageReader.setInput(imageInputStream, true, false);
               nextImageDataBuffer = currentImageReader.read(0, imageReadParam);
+              limitedInputStream.finish();
+              imageInputStream.close();
             }
             if (imageInputStream != null)
             {

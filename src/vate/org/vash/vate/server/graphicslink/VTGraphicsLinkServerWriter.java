@@ -273,7 +273,7 @@ public class VTGraphicsLinkServerWriter implements Runnable
   public void sendImageRefresh() throws IOException
   {
     needRefresh = false;
-    List<VTRectangle> blockAreas = VTImageDataUtils.splitBlockArea(imageDataBuffer.getWidth(), imageDataBuffer.getHeight(), resultArea, 16, 16);
+    List<VTRectangle> blockAreas = VTImageDataUtils.splitBlockArea(imageDataBuffer.getWidth(), imageDataBuffer.getHeight(), resultArea, 64, 64);
     blockAreas = VTImageDataUtils.mergeNeighbourAreas(blockAreas);
     VTRectangle blockMaxArea = null;
     int blockMaxAreaSize = 0;
@@ -361,15 +361,15 @@ public class VTGraphicsLinkServerWriter implements Runnable
     List<VTRectangle> blockAreas = null;
     if (imageDataBuffer.getRaster().getDataBuffer().getDataType() == DataBuffer.TYPE_BYTE)
     {
-      blockAreas = VTImageDataUtils.compareBlockArea(lastImageBufferByte, previousImageBufferByte, 0, imageDataBuffer.getWidth(), imageDataBuffer.getHeight(), resultArea, 16, 16);
+      blockAreas = VTImageDataUtils.compareBlockArea(lastImageBufferByte, previousImageBufferByte, 0, imageDataBuffer.getWidth(), imageDataBuffer.getHeight(), resultArea, 64, 64);
     }
     else if (imageDataBuffer.getRaster().getDataBuffer().getDataType() == DataBuffer.TYPE_USHORT)
     {
-      blockAreas = VTImageDataUtils.compareBlockArea(lastImageBufferUShort, previousImageBufferUShort, 0, imageDataBuffer.getWidth(), imageDataBuffer.getHeight(), resultArea, 16, 16);
+      blockAreas = VTImageDataUtils.compareBlockArea(lastImageBufferUShort, previousImageBufferUShort, 0, imageDataBuffer.getWidth(), imageDataBuffer.getHeight(), resultArea, 64, 64);
     }
     else if (imageDataBuffer.getRaster().getDataBuffer().getDataType() == DataBuffer.TYPE_INT)
     {
-      blockAreas = VTImageDataUtils.compareBlockArea(lastImageBufferInt, previousImageBufferInt, 0, imageDataBuffer.getWidth(), imageDataBuffer.getHeight(), resultArea, 16, 16);
+      blockAreas = VTImageDataUtils.compareBlockArea(lastImageBufferInt, previousImageBufferInt, 0, imageDataBuffer.getWidth(), imageDataBuffer.getHeight(), resultArea, 64, 64);
     }
     blockAreas = VTImageDataUtils.mergeNeighbourAreas(blockAreas);
     VTRectangle blockMaxArea = null;
@@ -659,7 +659,7 @@ public class VTGraphicsLinkServerWriter implements Runnable
     
     try
     {
-      pngEncoder = new PngEncoder().withCompressionLevel(Deflater.BEST_SPEED + 1).withPredictorEncoding(true);
+      pngEncoder = new PngEncoder().withCompressionLevel(Deflater.BEST_SPEED).withPredictorEncoding(true);
       //pngEncoder = new PngEncoder(PngEncoder.COLOR_INDEXED, PngEncoder.BEST_SPEED);
       //pngEncoder.setIndexedColorMode(PngEncoder.INDEXED_COLORS_ORIGINAL);
       jpgImageOutputStream = ImageIO.createImageOutputStream(imageOutputBuffer);

@@ -1,9 +1,11 @@
 package org.vash.vate.graphics.image;
 
 import java.util.BitSet;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.ListIterator;
+import java.util.Map;
 
 public final class VTImageDataUtils
 {
@@ -65,60 +67,82 @@ public final class VTImageDataUtils
   
   public static final List<VTRectangle> mergeNeighbourAreas(final List<VTRectangle> areas)
   {
-    ListIterator<VTRectangle> iterator;
-    VTRectangle current = null;
-    VTRectangle next = null;
+    if (areas == null || areas.size() <= 1)
     {
-      iterator = areas.listIterator();
-      current = null;
-      next = null;
-      if (iterator.hasNext())
+      return areas;
+    }
+    List<VTRectangle> result = new LinkedList<VTRectangle>();
+    // Maps (x, width, bottomY) -> active rectangle directly above the current row
+    Map<VerticalKey, VTRectangle> verticals = new HashMap<VerticalKey, VTRectangle>(areas.size());
+    Iterator<VTRectangle> it = areas.iterator();
+    VTRectangle current = it.next();
+    while (it.hasNext())
+    {
+      VTRectangle next = it.next();
+      // 1. Horizontal merge on the fly (consecutive in (y, x) order)
+      if (current.y == next.y && current.height == next.height && current.x + current.width == next.x)
       {
-        current = iterator.next();
+        current.width += next.width;
       }
-      while (iterator.hasNext())
+      else
       {
-        next = iterator.next();
-        // neighbour test
-        if (((current.x == next.x) && (current.width == next.width) && (current.y + current.height == next.y)))
-        {
-          current = current.union(next);
-          iterator.remove();
-          iterator.previous();
-          iterator.set(current);
-        }
-        else
-        {
-          current = next;
-        }
+        // 'current' is horizontally complete; try merging it upward into a neighbor above
+        mergeUpwardOrAdd(current, verticals, result);
+        current = next;
       }
     }
+    // Process the final rectangle
+    mergeUpwardOrAdd(current, verticals, result);
+    return result;
+  }
+  
+  private static void mergeUpwardOrAdd(VTRectangle rect, Map<VerticalKey, VTRectangle> verticals, List<VTRectangle> result) 
+  {
+    // Check if a rectangle with the exact same (x, width) ends right at rect.y
+    VerticalKey topEdgeKey = new VerticalKey(rect.x, rect.width, rect.y);
+    VTRectangle above = verticals.remove(topEdgeKey);
+    if (above != null)
     {
-      iterator = areas.listIterator();
-      current = null;
-      next = null;
-      if (iterator.hasNext())
-      {
-        current = iterator.next();
-      }
-      while (iterator.hasNext())
-      {
-        next = iterator.next();
-        // neighbour test
-        if (((current.y == next.y) && (current.height == next.height) && (current.x + current.width == next.x)))
-        {
-          current = current.union(next);
-          iterator.remove();
-          iterator.previous();
-          iterator.set(current);
-        }
-        else
-        {
-          current = next;
-        }
-      }
+      // Extend the top rectangle downward; its (y, x) position in 'result' is already fixed
+      above.height += rect.height;
+      verticals.put(new VerticalKey(above.x, above.width, above.y + above.height), above);
     }
-    return areas;
+    else
+    {
+      // No vertical neighbor above; append to result (preserves (y, x) order) and track its bottom edge
+      result.add(rect);
+      verticals.put(new VerticalKey(rect.x, rect.width, rect.y + rect.height), rect);
+    }
+  }
+  
+  private static final class VerticalKey
+  {
+    final int x;
+    final int width;
+    final int bottomY;
+    
+    VerticalKey(int x, int width, int bottomY)
+    {
+      this.x = x;
+      this.width = width;
+      this.bottomY = bottomY;
+    }
+    
+    public boolean equals(Object o)
+    {
+      if (this == o) return true;
+      if (!(o instanceof VerticalKey)) return false;
+      VerticalKey k = (VerticalKey) o;
+      return x == k.x && width == k.width && bottomY == k.bottomY;
+    }
+    
+    public int hashCode()
+    {
+      int h = x;
+      h = 31 * h + width;
+      h = 31 * h + bottomY;
+      return h;
+    }
   }
   
   public static final void copyArea(final byte[] source, final byte[] destination, final int offset, final int width, final int height, final VTRectangle transferArea)

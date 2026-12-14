@@ -67,7 +67,7 @@ public class VTServerScreenshotTask extends VTTask
     this.useJPG = false;
     try
     {
-      this.pngEncoder = new PngEncoder().withCompressionLevel(Deflater.BEST_SPEED + 1).withPredictorEncoding(true);
+      this.pngEncoder = new PngEncoder().withCompressionLevel(Deflater.BEST_SPEED).withPredictorEncoding(true);
       this.jpgWriter = ImageIO.getImageWritersByFormatName("jpeg").next();
       this.jpgWriterParam = jpgWriter.getDefaultWriteParam();
       if (jpgWriterParam.canWriteCompressed())
