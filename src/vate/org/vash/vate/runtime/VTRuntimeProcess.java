@@ -24,7 +24,7 @@ public class VTRuntimeProcess
   private final OutputStream outputRedirect;
   private final boolean closeInputRedirect;
   private final boolean closeOutputRedirect;
-  private boolean restart;
+  private volatile boolean restart;
   private final long timeout;
   
   private Process process;

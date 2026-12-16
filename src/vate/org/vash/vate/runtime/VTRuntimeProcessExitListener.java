@@ -37,7 +37,7 @@ public class VTRuntimeProcessExitListener implements Runnable
       {
         try
         {
-          Thread.sleep(125);
+          Thread.sleep(1000);
         }
         catch (Throwable e)
         {
@@ -47,7 +47,7 @@ public class VTRuntimeProcessExitListener implements Runnable
         {
           try
           {
-            Thread.sleep(125);
+            Thread.sleep(1000);
           }
           catch (Throwable e)
           {
