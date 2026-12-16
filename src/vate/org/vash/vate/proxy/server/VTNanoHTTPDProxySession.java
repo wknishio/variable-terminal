@@ -783,7 +783,6 @@ public class VTNanoHTTPDProxySession implements Runnable
     {
       remoteSocket.setSoTimeout(dataTimeout);
     }
-    //remoteSocket.setSoTimeout(VT.VT_CONNECTION_DATA_TIMEOUT_MILLISECONDS);
     
     InputStream clientInput = clientSocket.getInputStream();
     OutputStream clientOutput = clientSocket.getOutputStream();
@@ -1256,7 +1255,7 @@ public class VTNanoHTTPDProxySession implements Runnable
   private Socket socket;
   private boolean keepAlive;
   private boolean proxyRequest;
-  private boolean digestAuthentication;
+  private final boolean digestAuthentication;
   private String[] usernames;
   private String[] passwords;
   private VTProxy proxy;

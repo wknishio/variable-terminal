@@ -5,6 +5,7 @@ import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import org.vash.vate.nativeutils.VTMainNativeUtils;
@@ -96,7 +97,7 @@ public class VTRuntimeProcess
     this.err = process.getErrorStream();
     this.out = process.getOutputStream();
     
-    this.exitListener = new VTRuntimeProcessExitListener(this);
+    this.exitListener = new VTRuntimeProcessExitListener(this, null);
     executorService.execute(exitListener);
     
     if (inputRedirect != null)
@@ -279,14 +280,27 @@ public class VTRuntimeProcess
     
     if (process != null && isAlive(process))
     {
-      killProcess(process, 1);
+      killProcess(process, executorService);
     }
   }
   
   public void destroy()
   {
     this.restart = false;
-    stop();
+    executorService.execute(new Runnable()
+    {
+      public void run()
+      {
+        try
+        {
+          stop();
+        }
+        catch (Throwable t)
+        {
+          
+        }
+      }
+    });
   }
   
   private static boolean forceKillProcessID(long pid)
@@ -378,7 +392,7 @@ public class VTRuntimeProcess
       if (forced != null && forced instanceof Process)
       {
         Process destroyed = (Process) forced;
-        Object result = processWaitForMethod.invoke(destroyed, new Object[] {Long.valueOf(10), TimeUnit.MILLISECONDS});
+        Object result = processWaitForMethod.invoke(destroyed, new Object[] {Long.valueOf(1000), TimeUnit.MILLISECONDS});
         if (result instanceof Boolean)
         {
           return (Boolean)result;
@@ -392,7 +406,7 @@ public class VTRuntimeProcess
     return false;
   }
   
-  private static boolean killProcess(Process process, long delay)
+  private static boolean killProcess(Process process, ExecutorService executorService)
   {
     long pid = getProcessID(process);
     // int seconds = 0;
@@ -403,6 +417,8 @@ public class VTRuntimeProcess
     {
       if (isAlive(process))
       {
+        Future<?> exitThread = executorService.submit(new VTRuntimeProcessExitListener(null, process));
+        Thread.yield();
         try
         {
           process.destroy();
@@ -412,18 +428,14 @@ public class VTRuntimeProcess
           
         }
         Thread.yield();
-        if (delay > 0)
+        try
         {
-          try
-          {
-            Thread.sleep(delay);
-          }
-          catch (Throwable e)
-          {
-            
-          }
+          exitThread.get(4000, TimeUnit.MILLISECONDS);
         }
-        Thread.yield();
+        catch (Throwable t)
+        {
+          
+        }
         killed = isAlive(process);
       }
       if (!killed)

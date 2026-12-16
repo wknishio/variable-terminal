@@ -2,11 +2,13 @@ package org.vash.vate.runtime;
 
 public class VTRuntimeProcessExitListener implements Runnable
 {
-  private final VTRuntimeProcess process;
+  private final VTRuntimeProcess runtimeProcess;
+  private final Process javaProcess;
   
-  public VTRuntimeProcessExitListener(VTRuntimeProcess process)
+  public VTRuntimeProcessExitListener(VTRuntimeProcess runtimeProcess, Process javaProcess)
   {
-    this.process = process;
+    this.runtimeProcess = runtimeProcess;
+    this.javaProcess = javaProcess;
   }
   
 //  public void finalize()
@@ -20,26 +22,18 @@ public class VTRuntimeProcessExitListener implements Runnable
   public void run()
   {
     Thread.currentThread().setName(getClass().getSimpleName());
-    try
-    {
-      process.waitFor();
-    }
-    catch (Throwable e)
-    {
-      
-    }
     
-    if (process.isRestart())
+    if (runtimeProcess != null)
     {
       try
       {
-        Thread.sleep(125);
+        runtimeProcess.waitFor();
       }
       catch (Throwable e)
       {
         
       }
-      while (!process.restart())
+      if (runtimeProcess.isRestart())
       {
         try
         {
@@ -49,11 +43,33 @@ public class VTRuntimeProcessExitListener implements Runnable
         {
           
         }
+        while (!runtimeProcess.restart())
+        {
+          try
+          {
+            Thread.sleep(125);
+          }
+          catch (Throwable e)
+          {
+            
+          }
+        }
+      }
+      else
+      {
+        runtimeProcess.stop();
       }
     }
     else
     {
-      process.stop();
+      try
+      {
+        javaProcess.waitFor();
+      }
+      catch (Throwable e)
+      {
+        
+      }
     }
   }
 }

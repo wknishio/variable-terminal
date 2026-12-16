@@ -19,7 +19,6 @@ import org.vash.vate.tls.VTTLSUtilities;
 public class VTSocksHttpProxyAuthenticatorNone extends ServerAuthenticatorNone
 {
   private VTProxy connect_proxy;
-  //private VTRemoteSocketFactory socket_factory;
   private String bind;
   private int connectTimeout;
   private int dataTimeout;
