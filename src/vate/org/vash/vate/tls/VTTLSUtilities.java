@@ -11,6 +11,7 @@ import java.security.Principal;
 import java.security.PrivateKey;
 import java.security.SecureRandom;
 import java.security.cert.Certificate;
+import java.security.cert.CertificateException;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.security.spec.ECGenParameterSpec;
@@ -27,6 +28,7 @@ import javax.net.ssl.SSLSession;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509KeyManager;
 import javax.net.ssl.X509TrustManager;
 
 import org.vash.vate.org.bouncycastle.asn1.x500.X500Name;
@@ -34,9 +36,11 @@ import org.vash.vate.org.bouncycastle.asn1.x500.X500NameBuilder;
 import org.vash.vate.org.bouncycastle.asn1.x500.style.BCStyle;
 import org.vash.vate.org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.vash.vate.org.bouncycastle.asn1.x509.BasicConstraints;
+import org.vash.vate.org.bouncycastle.asn1.x509.ExtendedKeyUsage;
 import org.vash.vate.org.bouncycastle.asn1.x509.Extension;
 import org.vash.vate.org.bouncycastle.asn1.x509.GeneralName;
 import org.vash.vate.org.bouncycastle.asn1.x509.GeneralNames;
+import org.vash.vate.org.bouncycastle.asn1.x509.KeyPurposeId;
 import org.vash.vate.org.bouncycastle.cert.X509v3CertificateBuilder;
 import org.vash.vate.org.bouncycastle.cert.bc.BcX509v3CertificateBuilder;
 import org.vash.vate.org.bouncycastle.crypto.params.AsymmetricKeyParameter;
@@ -98,43 +102,57 @@ public class VTTLSUtilities
   
   private static class OverlyOptimisticHostnameVerifier implements HostnameVerifier
   {
-    public boolean verify(String arg0, SSLSession arg1)
+    public boolean verify(String hostname, SSLSession session)
     {
-      return true;
+      if (hostname != null && session != null)
+      {
+        return hostname.length() > 0 && session.getProtocol().length() > 0;
+      }
+      return false;
     }
   }
   
   @SuppressWarnings("all")
-  private static class OverlyOptimisticTrustManager implements TrustManager, X509TrustManager
+  private static class OverlyOptimisticTrustManager implements X509TrustManager
   {
-    public java.security.cert.X509Certificate[] getAcceptedIssuers()
+    public X509Certificate[] getAcceptedIssuers()
     {
-      return new java.security.cert.X509Certificate[] {};
+      return new X509Certificate[] {};
     }
     
-    public boolean isServerTrusted(java.security.cert.X509Certificate[] certs)
+    public void checkServerTrusted(X509Certificate[] certs, String authType) throws CertificateException
     {
-      return true;
+      if (certs != null && authType != null)
+      {
+        if (certs[0] != null)
+        {
+          if (certs[0].getSubjectX500Principal().getName().length() > 0)
+          {
+            return;
+          }
+        }
+      }
+      throw new CertificateException();
     }
     
-    public boolean isClientTrusted(java.security.cert.X509Certificate[] certs)
+    public void checkClientTrusted(X509Certificate[] certs, String authType) throws CertificateException
     {
-      return true;
-    }
-    
-    public void checkServerTrusted(java.security.cert.X509Certificate[] certs, String authType) throws java.security.cert.CertificateException
-    {
-      return;
-    }
-    
-    public void checkClientTrusted(java.security.cert.X509Certificate[] certs, String authType) throws java.security.cert.CertificateException
-    {
-      return;
+      if (certs != null && authType != null)
+      {
+        if (certs[0] != null)
+        {
+          if (certs[0].getSubjectX500Principal().getName().length() > 0)
+          {
+            return;
+          }
+        }
+      }
+      throw new CertificateException();
     }
   }
   
   @SuppressWarnings("all")
-  private static class OverlyOptimisticKeyManager implements KeyManager
+  private static class OverlyOptimisticKeyManager implements X509KeyManager
   {
     public String chooseClientAlias(String[] arg0, Principal[] arg1, Socket arg2)
     {
@@ -299,7 +317,7 @@ public class VTTLSUtilities
     return null;
   }
   
-  public static byte[] createSelfSignedTLSCertificateEncodedData(KeyPair keyPair)
+  public static byte[] createSelfSignedTLSCertificateEncodedData(KeyPair keyPair, boolean client)
   {
     try
     {
@@ -324,6 +342,17 @@ public class VTTLSUtilities
       
       GeneralNames subjectAltNames = new GeneralNames(new GeneralName[] {new GeneralName(GeneralName.dNSName, dnsName), new GeneralName(GeneralName.iPAddress, "127.0.0.1"), new GeneralName(GeneralName.iPAddress, "::1")});
       certBuilder.addExtension(Extension.subjectAlternativeName, false, subjectAltNames);
+      
+      if (client)
+      {
+        ExtendedKeyUsage extendedKeyUsageAuth = new ExtendedKeyUsage(KeyPurposeId.id_kp_clientAuth);
+        certBuilder.addExtension(Extension.extendedKeyUsage, false, extendedKeyUsageAuth);
+      }
+      else
+      {
+        ExtendedKeyUsage extendedKeyUsageAuth = new ExtendedKeyUsage(KeyPurposeId.id_kp_serverAuth);
+        certBuilder.addExtension(Extension.extendedKeyUsage, false, extendedKeyUsageAuth);
+      }
       
       String signatureAlgorithm = null;
       
@@ -390,7 +419,7 @@ public class VTTLSUtilities
     return null;
   }
   
-  public static SSLContext createUnsafeTLSContext(PrivateKey privateKey, byte[] certificateData)
+  public static SSLContext createUnsafeMTLSContext(PrivateKey privateKey, byte[] certificateData)
   {
     try
     {
@@ -417,7 +446,7 @@ public class VTTLSUtilities
     return null;
   }
   
-  public static SSLContext createUnsafeTLSContext(KeyPair keyPair, byte[] certificateData)
+  public static SSLContext createUnsafeMTLSContext(KeyPair keyPair, byte[] certificateData)
   {
     try
     {
@@ -445,14 +474,14 @@ public class VTTLSUtilities
     return null;
   }
   
-  public static SSLContext createUnsafeTLSContext(String algorithm, int keySizeBits, String parameterSpec)
+  public static SSLContext createUnsafeMTLSContext(String algorithm, int keySizeBits, String parameterSpec, boolean client)
   {
     try
     {
       KeyPair keyPair = createKeyPair(algorithm, keySizeBits, parameterSpec);
       if (keyPair != null)
       {
-        return createUnsafeTLSContext(keyPair.getPrivate(), createSelfSignedTLSCertificateEncodedData(keyPair));
+        return createUnsafeMTLSContext(keyPair.getPrivate(), createSelfSignedTLSCertificateEncodedData(keyPair, client));
       }
       else
       {

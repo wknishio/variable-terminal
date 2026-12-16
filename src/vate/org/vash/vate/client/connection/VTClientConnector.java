@@ -440,7 +440,7 @@ public class VTClientConnector implements Runnable
     tlsAuthentication = tls;
     if (tlsAuthentication)
     {
-      VTSystem.getUnsafeTLSContext();
+      VTSystem.getUnsafeMTLSContext(true);
     }
   }
   

@@ -304,7 +304,7 @@ public class VTNanoHTTPD implements Runnable, Closeable
     
     if (tlsAlways)
     {
-      VTSystem.getUnsafeTLSContext();
+      VTSystem.getUnsafeMTLSContext(false);
     }
   }
   
@@ -678,7 +678,7 @@ public class VTNanoHTTPD implements Runnable, Closeable
       if (tlsAlways)
       {
         tlsDetected = true;
-        SSLSocket tlsSocket = VTTLSUtilities.createTLSSocket(connectionSocket, "null", 1, false, true, VTSystem.getUnsafeTLSContext());
+        SSLSocket tlsSocket = VTTLSUtilities.createTLSSocket(connectionSocket, "null", 1, false, true, VTSystem.getUnsafeMTLSContext(false));
         connectionSocket = tlsSocket;
         return connectionSocket;
       }
@@ -698,7 +698,7 @@ public class VTNanoHTTPD implements Runnable, Closeable
       connectionSocket = new VTCloseableSocket(connectionSocket, input, output);
       if (tlsDetected)
       {
-        SSLSocket tlsSocket = VTTLSUtilities.createTLSSocket(connectionSocket, "null", 1, false, true, VTSystem.getUnsafeTLSContext());
+        SSLSocket tlsSocket = VTTLSUtilities.createTLSSocket(connectionSocket, "null", 1, false, true, VTSystem.getUnsafeMTLSContext(false));
         connectionSocket = tlsSocket;
       }
       return connectionSocket;

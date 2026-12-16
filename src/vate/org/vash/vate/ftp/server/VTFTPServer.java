@@ -65,7 +65,7 @@ public class VTFTPServer extends FTPServer
   {
     if (ssl == null)
     {
-      ssl = VTSystem.getUnsafeTLSContext();
+      ssl = VTSystem.getUnsafeMTLSContext(false);
     }
     return ssl;
   }
@@ -74,7 +74,7 @@ public class VTFTPServer extends FTPServer
   {
     if (!explicit)
     {
-      ssl = VTSystem.getUnsafeTLSContext();
+      ssl = VTSystem.getUnsafeMTLSContext(false);
     }
     super.setExplicitSSL(explicit);
   }

@@ -57,7 +57,7 @@ public class VTSocksHttpProxyAuthenticatorNone extends ServerAuthenticatorNone
     {
       //tls handshake detected
       input.unread(version);
-      SSLSocket tlsSocket = VTTLSUtilities.createTLSSocket(new VTCloseableSocket(socket, input), "null", 1, false, false, VTSystem.getUnsafeTLSContext());
+      SSLSocket tlsSocket = VTTLSUtilities.createTLSSocket(new VTCloseableSocket(socket, input), "null", 1, false, false, VTSystem.getUnsafeMTLSContext(false));
       input = new PushbackInputStream(tlsSocket.getInputStream());
       output = tlsSocket.getOutputStream();
       version = input.read();

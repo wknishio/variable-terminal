@@ -159,7 +159,9 @@ public class VTSystem
   private static final Calendar VT_YEAR_CALENDAR;
   
   private static KeyPair VT_UNSAFE_TLS_KEYPAIR;
-  private static SSLContext VT_UNSAFE_TLS_CONTEXT;
+  private static SSLContext VT_UNSAFE_CLIENT_TLS_CONTEXT;
+  private static SSLContext VT_UNSAFE_SERVER_MTLS_CONTEXT;
+  private static SSLContext VT_UNSAFE_CLIENT_MTLS_CONTEXT;
   
   private static boolean initialized = false;
   
@@ -194,16 +196,41 @@ public class VTSystem
   
   public static final SSLContext getUnsafeTLSContext()
   {
-    if (VT_UNSAFE_TLS_CONTEXT == null)
+    if (VT_UNSAFE_CLIENT_TLS_CONTEXT == null)
     {
-      VT_UNSAFE_TLS_CONTEXT = createUnsafeTLSContext();
+      VT_UNSAFE_CLIENT_TLS_CONTEXT = createUnsafeTLSContext();
     }
-    return VT_UNSAFE_TLS_CONTEXT;
+    return VT_UNSAFE_CLIENT_TLS_CONTEXT;
+  }
+  
+  public static final SSLContext getUnsafeMTLSContext(boolean client)
+  {
+    if (client)
+    {
+      if (VT_UNSAFE_CLIENT_MTLS_CONTEXT == null)
+      {
+        VT_UNSAFE_CLIENT_MTLS_CONTEXT = createUnsafeMTLSContext(client);
+      }
+      return VT_UNSAFE_CLIENT_MTLS_CONTEXT;
+    }
+    else
+    {
+      if (VT_UNSAFE_SERVER_MTLS_CONTEXT == null)
+      {
+        VT_UNSAFE_SERVER_MTLS_CONTEXT = createUnsafeMTLSContext(client);
+      }
+      return VT_UNSAFE_SERVER_MTLS_CONTEXT;
+    }
   }
   
   public static final SSLContext createUnsafeTLSContext()
   {
-    return VTTLSUtilities.createUnsafeTLSContext(getUnsafeTLSKeyPair(), VTTLSUtilities.createSelfSignedTLSCertificateEncodedData(getUnsafeTLSKeyPair()));
+    return VTTLSUtilities.createUnsafeTLSContext();
+  }
+  
+  public static final SSLContext createUnsafeMTLSContext(boolean client)
+  {
+    return VTTLSUtilities.createUnsafeMTLSContext(getUnsafeTLSKeyPair(), VTTLSUtilities.createSelfSignedTLSCertificateEncodedData(getUnsafeTLSKeyPair(), client));
   }
   
   public static final int VT_ZIP_FILE_COMPRESS = 1;

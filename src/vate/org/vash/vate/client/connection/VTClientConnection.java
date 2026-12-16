@@ -509,7 +509,7 @@ public class VTClientConnection
   {
     if (tlsAuthentication)
     {
-      tlsSocket = VTTLSUtilities.createTLSSocket(connectionSocket, "null", 1, true, false, VTSystem.getUnsafeTLSContext());
+      tlsSocket = VTTLSUtilities.createTLSSocket(connectionSocket, "null", 1, true, false, VTSystem.getUnsafeMTLSContext(true));
       tlsSocket.setNeedClientAuth(true);
       tlsSocket.startHandshake();
       authenticationInputStream = new VTZ85InputStream(tlsSocket.getInputStream());

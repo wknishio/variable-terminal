@@ -283,7 +283,7 @@ public class VTServerConnector implements Runnable
     tlsAuthentication = tls;
     if (tlsAuthentication)
     {
-      VTSystem.getUnsafeTLSContext();
+      VTSystem.getUnsafeMTLSContext(false);
     }
   }
   
