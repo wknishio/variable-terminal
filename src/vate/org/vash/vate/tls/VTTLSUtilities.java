@@ -1,9 +1,12 @@
 package org.vash.vate.tls;
 
 import java.io.ByteArrayInputStream;
-import java.lang.reflect.Method;
+import java.io.IOException;
 import java.math.BigInteger;
+import java.net.InetAddress;
+import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.UnknownHostException;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
@@ -19,11 +22,11 @@ import java.util.ArrayList;
 import java.util.Date;
 
 import javax.net.ssl.HostnameVerifier;
-import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.KeyManager;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLServerSocket;
+import javax.net.ssl.SSLServerSocketFactory;
 import javax.net.ssl.SSLSession;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
@@ -106,7 +109,7 @@ public class VTTLSUtilities
     {
       if (hostname != null && session != null)
       {
-        return hostname.length() > 0 && session.getProtocol().length() > 0;
+        return hostname.length() >= 0 && session.getProtocol().length() >= 0;
       }
       return false;
     }
@@ -126,7 +129,7 @@ public class VTTLSUtilities
       {
         if (certs[0] != null)
         {
-          if (certs[0].getSubjectX500Principal().getName().length() > 0)
+          if (certs[0].getSubjectX500Principal().getName().length() >= 0)
           {
             return;
           }
@@ -141,7 +144,7 @@ public class VTTLSUtilities
       {
         if (certs[0] != null)
         {
-          if (certs[0].getSubjectX500Principal().getName().length() > 0)
+          if (certs[0].getSubjectX500Principal().getName().length() >= 0)
           {
             return;
           }
@@ -185,34 +188,109 @@ public class VTTLSUtilities
     }
   }
   
-  public static boolean disableClientHttpsTLSVerifications()
+  private static class RestrictedTLSSocketFactory extends SSLSocketFactory
   {
-    try
+    private SSLSocketFactory delegated;
+    
+    public RestrictedTLSSocketFactory(SSLSocketFactory original)
     {
-      System.setProperty("jdk.http.auth.proxying.disabledSchemes", "");
-      System.setProperty("jdk.http.auth.tunneling.disabledSchemes", "");
-      //System.setProperty("jsse.enableSNIExtension", "false");
-      //System.setProperty("sun.security.ssl.allowLegacyHelloMessages", "true");
-      //System.setProperty("sun.security.ssl.allowUnsafeRenegotiation", "true");
-      
-      SSLContext unsafeTLSContext = createUnsafeTLSContext();
-      HttpsURLConnection.setDefaultSSLSocketFactory(unsafeTLSContext.getSocketFactory());
-      HttpsURLConnection.setDefaultHostnameVerifier(new OverlyOptimisticHostnameVerifier());
-      try
-      {
-        Method setDefaultMethod = SSLContext.class.getDeclaredMethod("setDefault", SSLContext.class);
-        setDefaultMethod.invoke(null, unsafeTLSContext);
-      }
-      catch (Throwable ei)
-      {
-        
-      }
+      delegated = original;
     }
-    catch (Throwable e)
+    
+    public Socket createSocket(Socket socket, String host, int port, boolean autoClose) throws IOException
     {
-      return false;
+      return filterProtocols(delegated.createSocket(socket, host, port, autoClose));
     }
-    return true;
+    
+    public String[] getDefaultCipherSuites()
+    {
+      return delegated.getDefaultCipherSuites();
+    }
+    
+    public String[] getSupportedCipherSuites()
+    {
+      return delegated.getSupportedCipherSuites();
+    }
+    
+    public Socket createSocket(String host, int port) throws IOException, UnknownHostException
+    {
+      return filterProtocols(delegated.createSocket(host, port));
+    }
+    
+    public Socket createSocket(InetAddress host, int port) throws IOException
+    {
+      return filterProtocols(delegated.createSocket(host, port));
+    }
+    
+    public Socket createSocket(String host, int port, InetAddress localHost, int localPort) throws IOException, UnknownHostException
+    {
+      return filterProtocols(delegated.createSocket(host, port, localHost, localPort));
+    }
+    
+    public Socket createSocket(InetAddress host, int port, InetAddress localHost, int localPort) throws IOException
+    {
+      return filterProtocols(delegated.createSocket(host, port, localHost, localPort));
+    }
+    
+    private Socket filterProtocols(Socket socket)
+    {
+      if (socket instanceof SSLSocket)
+      {
+        SSLSocket tlsSocket = (SSLSocket) socket;
+        disableSSL(tlsSocket, true);
+      }
+      return socket;
+    }
+  }
+  
+  private static class RestrictedTLSServerSocketFactory extends SSLServerSocketFactory
+  {
+    private SSLServerSocketFactory delegated;
+    
+    public RestrictedTLSServerSocketFactory(SSLServerSocketFactory original)
+    {
+      delegated = original;
+    }
+    
+    public String[] getDefaultCipherSuites()
+    {
+      return delegated.getDefaultCipherSuites();
+    }
+    
+    public String[] getSupportedCipherSuites()
+    {
+      return delegated.getSupportedCipherSuites();
+    }
+    
+    public ServerSocket createServerSocket() throws IOException
+    {
+      return filterProtocols(delegated.createServerSocket());
+    }
+    
+    public ServerSocket createServerSocket(int port) throws IOException
+    {
+      return filterProtocols(delegated.createServerSocket(port));
+    }
+    
+    public ServerSocket createServerSocket(int port, int backlog) throws IOException
+    {
+      return filterProtocols(delegated.createServerSocket(port, backlog));
+    }
+    
+    public ServerSocket createServerSocket(int port, int backlog, InetAddress ifAddress) throws IOException
+    {
+      return filterProtocols(delegated.createServerSocket(port, backlog, ifAddress));
+    }
+    
+    private ServerSocket filterProtocols(ServerSocket socket)
+    {
+      if (socket instanceof SSLServerSocket)
+      {
+        SSLServerSocket tlsSocket = (SSLServerSocket) socket;
+        disableSSL(tlsSocket, false);
+      }
+      return socket;
+    }
   }
   
   public static boolean supportsAtLeastJDK6()
@@ -403,6 +481,11 @@ public class VTTLSUtilities
     return null;
   }
   
+  public static HostnameVerifier createUnsafeHostnameVerifier()
+  {
+    return new OverlyOptimisticHostnameVerifier();
+  }
+  
   public static SSLContext createUnsafeTLSContext()
   {
     try
@@ -495,6 +578,21 @@ public class VTTLSUtilities
     return null;
   }
   
+  public static SSLSocketFactory createUnsafeTLSSocketFactory()
+  {
+    return new RestrictedTLSSocketFactory(createUnsafeTLSContext().getSocketFactory());
+  }
+  
+  public static SSLSocketFactory createRestrictedTLSSocketFactory(SSLContext context)
+  {
+    return new RestrictedTLSSocketFactory(context.getSocketFactory());
+  }
+  
+  public static SSLServerSocketFactory createRestrictedTLSServerSocketFactory(SSLContext context)
+  {
+    return new RestrictedTLSServerSocketFactory(context.getServerSocketFactory());
+  }
+  
   public static SSLSocket createTLSSocket(Socket socket, String host, int port, boolean client, boolean autoClose, SSLContext context)
   {
     try
@@ -514,21 +612,7 @@ public class VTTLSUtilities
     {
       SSLSocket tlsSocket = (SSLSocket) factory.createSocket(socket, host, port, autoClose);
       tlsSocket.setUseClientMode(client);
-      if (client && supportsAtLeastJDK7() && !supportsAtLeastJDK8())
-      {
-        try
-        {
-          tlsSocket.setEnabledProtocols(new String[] {"TLSv1", "TLSv1.1", "TLSv1.2"});
-        }
-        catch (Throwable t)
-        {
-          
-        }
-      }
-      else
-      {
-        disableSSL(tlsSocket, client);
-      }
+      disableSSL(tlsSocket, client);
       return tlsSocket;
     }
     catch (Throwable t)
@@ -552,6 +636,13 @@ public class VTTLSUtilities
           allowedProtocols.add(protocol);
         }
       }
+      if (supportsAtLeastJDK7() && !supportsAtLeastJDK8())
+      {
+        if (!allowedProtocols.contains("TLSv1.2"))
+        {
+          allowedProtocols.add("TLSv1.2");
+        }
+      }
     }
     else
     {
@@ -569,7 +660,15 @@ public class VTTLSUtilities
     }
     catch (Throwable t)
     {
-      
+      allowedProtocols.remove("TLSv1.2");
+      try
+      {
+        tlsSocket.setEnabledProtocols(allowedProtocols.toArray(new String[] {}));
+      }
+      catch (Throwable e)
+      {
+        
+      }
     }
   }
   
@@ -587,6 +686,13 @@ public class VTTLSUtilities
           allowedProtocols.add(protocol);
         }
       }
+      if (supportsAtLeastJDK7() && !supportsAtLeastJDK8())
+      {
+        if (!allowedProtocols.contains("TLSv1.2"))
+        {
+          allowedProtocols.add("TLSv1.2");
+        }
+      }
     }
     else
     {
@@ -604,7 +710,15 @@ public class VTTLSUtilities
     }
     catch (Throwable t)
     {
-      
+      allowedProtocols.remove("TLSv1.2");
+      try
+      {
+        tlsSocket.setEnabledProtocols(allowedProtocols.toArray(new String[] {}));
+      }
+      catch (Throwable e)
+      {
+        
+      }
     }
   }
 }

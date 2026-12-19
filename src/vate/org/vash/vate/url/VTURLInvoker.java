@@ -10,16 +10,14 @@ import java.net.URLConnection;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+
+import javax.net.ssl.HttpsURLConnection;
+
 import org.vash.vate.VTSystem;
 import org.vash.vate.tls.VTTLSUtilities;
 
 public class VTURLInvoker
 {
-  static
-  {
-    VTTLSUtilities.disableClientHttpsTLSVerifications();
-  }
-  
   public static void close(URLConnection connection, OutputStream connectionOutputStream, InputStream connectionInputStream)
   {
     if (connection != null)
@@ -71,6 +69,7 @@ public class VTURLInvoker
     int readed = 1;
     URLConnection urlConnection = null;
     HttpURLConnection httpConnection = null;
+    HttpsURLConnection httpsConnection = null;
     //Throwable error = null;
     OutputStream connectionOutputStream = null;
     InputStream connectionInputStream = null;
@@ -101,6 +100,12 @@ public class VTURLInvoker
         if (requestMethod != null)
         {
           httpConnection.setRequestMethod(requestMethod);
+        }
+        if (urlConnection instanceof HttpsURLConnection)
+        {
+          httpsConnection = (HttpsURLConnection) urlConnection;
+          httpsConnection.setSSLSocketFactory(VTTLSUtilities.createUnsafeTLSSocketFactory());
+          httpsConnection.setHostnameVerifier(VTTLSUtilities.createUnsafeHostnameVerifier());
         }
       }
       
