@@ -285,7 +285,7 @@ public final class VTMultiplexingOutputStream
     private final Collection<Closeable> propagated;
     private final Random lowSequencer;
     private final Random highSequencer;
-    private final LongTupleHashFunction contentDigest;
+    private final LongTupleHashFunction sequencerDigest;
     private final long[] contentHash = new long[2];
     private final long[] controlHash = new long[2];
     
@@ -298,7 +298,7 @@ public final class VTMultiplexingOutputStream
       this.contentSize = contentSize;
       this.lowSequencerSeed = createSequencerSeed(number ^ firstSeed, secondSeed);
       this.highSequencerSeed = createSequencerSeed(firstSeed, number ^ secondSeed);
-      this.contentDigest = LongTupleHashFunction.xx128(createSequencerSeed(number ^ firstSeed, number ^ secondSeed));
+      this.sequencerDigest = LongTupleHashFunction.xx128(createSequencerSeed(number ^ firstSeed, number ^ secondSeed));
       this.lowSequencer = new VTSplitMix64Random(lowSequencerSeed);
       this.highSequencer = new VTSplitMix64Random(highSequencerSeed);
       this.dataContentBuffer = new VTByteArrayOutputStream(packetSize - VTSystem.VT_PACKET_HEADER_SIZE_BYTES);
@@ -464,11 +464,11 @@ public final class VTMultiplexingOutputStream
       this.pair = stream;
     }
     
-    private final void contentDigestHashBytes(byte[] buffer, int off, int len, long[] hash)
+    private final void sequencerDigestHashBytes(byte[] buffer, int off, int len, long[] hash)
     {
-      synchronized (contentDigest)
+      synchronized (sequencerDigest)
       {
-        contentDigest.hashBytes(buffer, off, len, hash);
+        sequencerDigest.hashBytes(buffer, off, len, hash);
         hash[0] ^= lowSequencer.nextLong();
         hash[1] ^= highSequencer.nextLong();
       }
@@ -482,7 +482,7 @@ public final class VTMultiplexingOutputStream
         dataContentBuffer.reset();
         contentOutputStream.write(buffer, offset, length);
         contentOutputStream.flush();
-        contentDigestHashBytes(dataContentBuffer.buf(), 0, dataContentBuffer.count(), contentHash);
+        sequencerDigestHashBytes(dataContentBuffer.buf(), 0, dataContentBuffer.count(), contentHash);
         dataPacketStream.writeLong(contentHash[0]);
         dataPacketStream.writeByte(type);
         dataPacketStream.writeSubInt(number);
@@ -498,7 +498,7 @@ public final class VTMultiplexingOutputStream
       synchronized (controlPacketBuffer)
       {
         controlPacketBuffer.reset();
-        contentDigestHashBytes(controlPacketBuffer.buf(), 0, 0, controlHash);
+        sequencerDigestHashBytes(controlPacketBuffer.buf(), 0, 0, controlHash);
         controlPacketStream.writeLong(controlHash[0]);
         controlPacketStream.writeByte(type);
         controlPacketStream.writeSubInt(number);
@@ -515,7 +515,7 @@ public final class VTMultiplexingOutputStream
       synchronized (controlPacketBuffer)
       {
         controlPacketBuffer.reset();
-        contentDigestHashBytes(controlPacketBuffer.buf(), 0, 0, controlHash);
+        sequencerDigestHashBytes(controlPacketBuffer.buf(), 0, 0, controlHash);
         controlPacketStream.writeLong(controlHash[0]);
         controlPacketStream.writeByte(type);
         controlPacketStream.writeSubInt(number);

@@ -252,9 +252,9 @@ public final class VTMultiplexingInputStream
   private final void readPackets() throws IOException
   {
     VTMultiplexedInputStream stream;
+    long[] hash = new long[2];
     long low;
     long high;
-    long[] hash = new long[2];
     int type; 
     int number;
     int length;
@@ -273,7 +273,7 @@ public final class VTMultiplexingInputStream
         close();
         return;
       }
-      stream.contentDigestHashBytes(dataContentBuffer, 0, Math.max(length, 0), hash);
+      stream.sequencerDigestHashBytes(dataContentBuffer, 0, Math.max(length, 0), hash);
       if (hash[0] != low || hash[1] != high)
       {
         close();
@@ -336,7 +336,7 @@ public final class VTMultiplexingInputStream
     private final Collection<Closeable> propagated;
     private final Random lowSequencer;
     private final Random highSequencer;
-    private final LongTupleHashFunction contentDigest;
+    private final LongTupleHashFunction sequencerDigest;
     
     private VTMultiplexedInputStream(final int type, final int number, final int bufferSize, final long firstSeed, final long secondSeed)
     {
@@ -344,7 +344,7 @@ public final class VTMultiplexingInputStream
       this.number = number;
       this.lowSequencerSeed = createSequencerSeed(number ^ firstSeed, secondSeed);
       this.highSequencerSeed = createSequencerSeed(firstSeed, number ^ secondSeed);
-      this.contentDigest = LongTupleHashFunction.xx128(createSequencerSeed(number ^ firstSeed, number ^ secondSeed));
+      this.sequencerDigest = LongTupleHashFunction.xx128(createSequencerSeed(number ^ firstSeed, number ^ secondSeed));
       this.lowSequencer = new VTSplitMix64Random(lowSequencerSeed);
       this.highSequencer = new VTSplitMix64Random(highSequencerSeed);
       this.propagated = new ConcurrentLinkedQueue<Closeable>();
@@ -597,9 +597,9 @@ public final class VTMultiplexingInputStream
       return input.skip(count);
     }
     
-    private final void contentDigestHashBytes(byte[] buffer, int off, int len, long[] hash)
+    private final void sequencerDigestHashBytes(byte[] buffer, int off, int len, long[] hash)
     {
-      contentDigest.hashBytes(buffer, off, len, hash);
+      sequencerDigest.hashBytes(buffer, off, len, hash);
       hash[0] ^= lowSequencer.nextLong();
       hash[1] ^= highSequencer.nextLong();
     }

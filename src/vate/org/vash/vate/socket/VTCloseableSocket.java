@@ -23,13 +23,6 @@ public class VTCloseableSocket extends Socket implements Closeable
     this.output = null;
   }
   
-  public VTCloseableSocket(Socket socket, InputStream input)
-  {
-    this.proxySocket = socket;
-    this.input = input;
-    this.output = null;
-  }
-  
   public VTCloseableSocket(Socket socket, InputStream input, OutputStream output)
   {
     this.proxySocket = socket;
