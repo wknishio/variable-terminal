@@ -188,11 +188,11 @@ public class VTTLSUtilities
     }
   }
   
-  private static class RestrictedTLSSocketFactory extends SSLSocketFactory
+  private static class AdjustedTLSSocketFactory extends SSLSocketFactory
   {
     private SSLSocketFactory delegated;
     
-    public RestrictedTLSSocketFactory(SSLSocketFactory original)
+    public AdjustedTLSSocketFactory(SSLSocketFactory original)
     {
       delegated = original;
     }
@@ -237,17 +237,17 @@ public class VTTLSUtilities
       if (socket instanceof SSLSocket)
       {
         SSLSocket tlsSocket = (SSLSocket) socket;
-        disableSSL(tlsSocket, true);
+        adjustTLSProtocols(tlsSocket, true);
       }
       return socket;
     }
   }
   
-  private static class RestrictedTLSServerSocketFactory extends SSLServerSocketFactory
+  private static class AdjustedTLSServerSocketFactory extends SSLServerSocketFactory
   {
     private SSLServerSocketFactory delegated;
     
-    public RestrictedTLSServerSocketFactory(SSLServerSocketFactory original)
+    public AdjustedTLSServerSocketFactory(SSLServerSocketFactory original)
     {
       delegated = original;
     }
@@ -287,7 +287,7 @@ public class VTTLSUtilities
       if (socket instanceof SSLServerSocket)
       {
         SSLServerSocket tlsSocket = (SSLServerSocket) socket;
-        disableSSL(tlsSocket, false);
+        adjustTLSProtocols(tlsSocket, false);
       }
       return socket;
     }
@@ -580,17 +580,17 @@ public class VTTLSUtilities
   
   public static SSLSocketFactory createUnsafeTLSSocketFactory()
   {
-    return new RestrictedTLSSocketFactory(createUnsafeTLSContext().getSocketFactory());
+    return new AdjustedTLSSocketFactory(createUnsafeTLSContext().getSocketFactory());
   }
   
-  public static SSLSocketFactory createRestrictedTLSSocketFactory(SSLContext context)
+  public static SSLSocketFactory createTLSSocketFactory(SSLContext context)
   {
-    return new RestrictedTLSSocketFactory(context.getSocketFactory());
+    return new AdjustedTLSSocketFactory(context.getSocketFactory());
   }
   
-  public static SSLServerSocketFactory createRestrictedTLSServerSocketFactory(SSLContext context)
+  public static SSLServerSocketFactory createTLSServerSocketFactory(SSLContext context)
   {
-    return new RestrictedTLSServerSocketFactory(context.getServerSocketFactory());
+    return new AdjustedTLSServerSocketFactory(context.getServerSocketFactory());
   }
   
   public static SSLSocket createTLSSocket(Socket socket, String host, int port, boolean client, boolean autoClose, SSLContext context)
@@ -612,7 +612,7 @@ public class VTTLSUtilities
     {
       SSLSocket tlsSocket = (SSLSocket) factory.createSocket(socket, host, port, autoClose);
       tlsSocket.setUseClientMode(client);
-      disableSSL(tlsSocket, client);
+      adjustTLSProtocols(tlsSocket, client);
       return tlsSocket;
     }
     catch (Throwable t)
@@ -622,7 +622,7 @@ public class VTTLSUtilities
     return null;
   }
   
-  public static void disableSSL(SSLSocket tlsSocket, boolean client)
+  public static void adjustTLSProtocols(SSLSocket tlsSocket, boolean client)
   {
     tlsSocket.setUseClientMode(client);
     String[] currentProtocols = tlsSocket.getEnabledProtocols();
@@ -672,7 +672,7 @@ public class VTTLSUtilities
     }
   }
   
-  public static void disableSSL(SSLServerSocket tlsSocket, boolean client)
+  public static void adjustTLSProtocols(SSLServerSocket tlsSocket, boolean client)
   {
     tlsSocket.setUseClientMode(client);
     String[] currentProtocols = tlsSocket.getEnabledProtocols();
