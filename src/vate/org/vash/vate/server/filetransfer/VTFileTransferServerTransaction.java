@@ -657,8 +657,7 @@ public class VTFileTransferServerTransaction implements Runnable
             break;
           }
         }
-        session.getServer().getConnection().getFileTransferControlDataOutputStream().writeInt(bufferedBytes);
-        session.getServer().getConnection().getFileTransferControlDataOutputStream().flush();
+        fileTransferRemoteOutputStream.writeInt(bufferedBytes);
         if (bufferedBytes == 0)
         {
           localFileSize = currentOffset;
@@ -667,8 +666,8 @@ public class VTFileTransferServerTransaction implements Runnable
         else
         {
           fileTransferRemoteOutputStream.write(fileTransferBuffer, 0, bufferedBytes);
-          fileTransferRemoteOutputStream.flush();
         }
+        fileTransferRemoteOutputStream.flush();
       }
     }
     catch (Throwable t)
@@ -990,7 +989,7 @@ public class VTFileTransferServerTransaction implements Runnable
             continue;
           }
         }
-        bufferedBytes = session.getServer().getConnection().getFileTransferControlDataInputStream().readInt();
+        bufferedBytes = fileTransferRemoteInputStream.readInt();
         if (bufferedBytes > 0)
         {
           fileTransferRemoteInputStream.readFully(fileTransferBuffer, 0, bufferedBytes);
