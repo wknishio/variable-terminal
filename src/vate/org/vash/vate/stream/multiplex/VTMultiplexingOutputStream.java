@@ -505,8 +505,8 @@ public final class VTMultiplexingOutputStream
         controlPacketStream.writeInt(-2);
         controlPacketStream.writeLong(controlHash[1]);
         controlOutputStream.write(controlPacketBuffer.buf(), 0, controlPacketBuffer.count());
-        controlOutputStream.flush();
         transferredBytes.addAndGet(VTSystem.VT_PACKET_HEADER_SIZE_BYTES);
+        controlOutputStream.flush();
       }
     }
     
@@ -522,8 +522,8 @@ public final class VTMultiplexingOutputStream
         controlPacketStream.writeInt(-3);
         controlPacketStream.writeLong(controlHash[1]);
         controlOutputStream.write(controlPacketBuffer.buf(), 0, controlPacketBuffer.count());
-        controlOutputStream.flush();
         transferredBytes.addAndGet(VTSystem.VT_PACKET_HEADER_SIZE_BYTES);
+        controlOutputStream.flush();
       }
     }
   }
