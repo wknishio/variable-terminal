@@ -278,15 +278,15 @@ public final class VTMultiplexingOutputStream
     private final VTLittleEndianOutputStream dataPacketStream;
     private final VTByteArrayOutputStream controlPacketBuffer;
     private final VTLittleEndianOutputStream controlPacketStream;
+    private OutputStream dataContentStream;
     private OutputStream dataOutputStream;
     private OutputStream controlOutputStream;
-    private OutputStream contentOutputStream;
     private VTMultiplexedInputStream pair;
     private final Collection<Closeable> propagated;
     private final Random lowSequencer;
     private final Random highSequencer;
     private final LongTupleHashFunction sequencerDigest;
-    private final long[] contentHash = new long[2];
+    private final long[] dataHash = new long[2];
     private final long[] controlHash = new long[2];
     
     private VTMultiplexedOutputStream(final OutputStream dataOutputStream, final OutputStream controlOutputStream, final int type, final int number, final int contentSize, final long firstSeed, final long secondSeed)
@@ -311,17 +311,17 @@ public final class VTMultiplexingOutputStream
       
       if ((type & VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_COMPRESSION_ENABLED) == 0)
       {
-        contentOutputStream = dataContentBuffer;
+        dataContentStream = dataContentBuffer;
       }
       else
       {
         if ((type & VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_COMPRESSION_HEAVY) != 0)
         {
-          contentOutputStream = VTCompressorSelector.createDirectZstdOutputStream(dataContentBuffer);
+          dataContentStream = VTCompressorSelector.createDirectZstdOutputStream(dataContentBuffer);
         }
         else
         {
-          contentOutputStream = VTCompressorSelector.createDirectLz4OutputStream(dataContentBuffer);
+          dataContentStream = VTCompressorSelector.createDirectLz4OutputStream(dataContentBuffer);
         }
       }
     }
@@ -436,16 +436,16 @@ public final class VTMultiplexingOutputStream
       {
         if ((type & VTSystem.VT_MULTIPLEXED_CHANNEL_TYPE_COMPRESSION_HEAVY) != 0)
         {
-          contentOutputStream = VTCompressorSelector.createDirectZstdOutputStream(dataContentBuffer);
+          dataContentStream = VTCompressorSelector.createDirectZstdOutputStream(dataContentBuffer);
         }
         else
         {
-          contentOutputStream = VTCompressorSelector.createDirectLz4OutputStream(dataContentBuffer);
+          dataContentStream = VTCompressorSelector.createDirectLz4OutputStream(dataContentBuffer);
         }
       }
       else
       {
-        contentOutputStream = dataContentBuffer;
+        dataContentStream = dataContentBuffer;
       }
     }
     
@@ -480,15 +480,15 @@ public final class VTMultiplexingOutputStream
       {
         dataPacketBuffer.reset();
         dataContentBuffer.reset();
-        contentOutputStream.write(buffer, offset, length);
-        contentOutputStream.flush();
-        sequencerDigestHashBytes(dataContentBuffer.buf(), 0, dataContentBuffer.count(), contentHash);
-        dataPacketStream.writeLong(contentHash[0]);
+        dataContentStream.write(buffer, offset, length);
+        dataContentStream.flush();
+        sequencerDigestHashBytes(dataContentBuffer.buf(), 0, dataContentBuffer.count(), dataHash);
+        dataPacketStream.writeLong(dataHash[0]);
         dataPacketStream.writeByte(type);
         dataPacketStream.writeSubInt(number);
         dataPacketStream.writeInt(dataContentBuffer.count());
         dataPacketStream.write(dataContentBuffer.buf(), 0, dataContentBuffer.count());
-        dataPacketStream.writeLong(contentHash[1]);
+        dataPacketStream.writeLong(dataHash[1]);
         dataOutputStream.write(dataPacketBuffer.buf(), 0, dataPacketBuffer.count());
       }
     }
