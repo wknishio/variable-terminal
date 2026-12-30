@@ -191,13 +191,11 @@ Those are the third party libraries used in this software:
 * jsocks by Kirill Kouzoubov/Robert Simac, for SOCKS proxy tunneling
 * JSAP by Martian Software, for command parsing
 * ARGBPixelGrabber by pumpernickel, for image data extraction
-* UPNPLib by sbbi, for UPnP NAT port forwarding support
-* TomP2P by Thomas Bocek, for NAT-PMP NAT port forwarding support
 * JSpeex by Horizon Wimba, for Speex audio communication
 * Concentus Java by Logan Stromberg, for Opus audio communication
 * client-side Throttle by James Edwards, for network data rate limiter
 * DirectRobot by Killer99 from rune-server.ee, for better screen capture
-* PortMapper by Kasra Faghihi(offbynull) for PCP port forwarding support
+* PortMapper by Kasra Faghihi(offbynull) for NAT port forwarding support
 * Lanterna by mabe02 for graphical console
 * Sixlegs Java PNG Decoder for PNG decoding
 * bouncycastle by Legion of the Bouncy Castle for encryption
